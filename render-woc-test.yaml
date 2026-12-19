@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: chronicles-woc-private-test
+    runtime: node
+    region: frankfurt
+    plan: free
+    autoDeployTrigger: "off"
+    buildCommand: node deploy/woc-private/prepare-private.mjs && npx --yes pnpm@10.34.5 install --frozen-lockfile --prod=false && npx --yes pnpm@10.34.5 run build && npx --yes pnpm@10.34.5 run build:server
+    startCommand: node deploy/woc-private/launch-private.mjs
+    healthCheckPath: /__woc_ready
+    envVars:
+      - key: NODE_VERSION
+        value: 26.0.0
+      - key: NODE_ENV
+        value: production
+      - key: ELECTRON_SKIP_BINARY_DOWNLOAD
+        value: "1"
+      - key: VITE_WALLET_DISABLED
+        value: "1"
+      - key: MAX_PLAYERS_PER_REALM
+        value: "4"
+      - key: DB_POOL_MAX_CLIENTS
+        value: "4"
+      - key: REQUIRE_WEB_LOGIN
+        value: "1"
+      - key: WOC_TEST_ACCESS
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: chronicles-woc-test-db
+          property: connectionString
+databases:
+  - name: chronicles-woc-test-db
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "16"
+    ipAllowList: []
