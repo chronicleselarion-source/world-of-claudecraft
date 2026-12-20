@@ -25,7 +25,11 @@
 
 import { rollBossBuddyDrops } from '../buddy_drops';
 import { MEMBERSHIP_XP_MULTIPLIER } from '../content/membership';
-import { personalHunterBowBonuses, PERSONAL_HUNTER_BOW_ID } from '../content/personal_hunter_bow';
+import {
+  personalHunterBowBonuses,
+  PERSONAL_HUNTER_BOW_ID,
+  PERSONAL_HUNTER_BOW_SKILL_DAMAGE_MULTIPLIER,
+} from '../content/personal_hunter_bow';
 import { ABILITIES, DELVES, GROUP_XP_BONUS, ITEMS, MOBS } from '../data';
 import * as deedsMod from '../deeds';
 import { reflectionIgnoresHit } from '../encounters/drowned_temple/reflection_guard';
@@ -379,6 +383,21 @@ export function dealDamage(
   // the player's own damage, only vs mobs; never touches players/NPCs/PvP.
   if (source?.oneShot && source.kind === 'player' && target.kind === 'mob' && ctx.devCommands) {
     amount = target.maxHp * 1000 + 1_000_000;
+  }
+
+  // Only ranged hunter abilities get the item's skill multiplier. Copies,
+  // redirects, pet hits and unrelated procs must not be amplified again.
+  if (
+    !alreadyFinal &&
+    amount > 0 &&
+    source?.kind === 'player' &&
+    source.id !== target.id &&
+    source.mainhandItemId === PERSONAL_HUNTER_BOW_ID &&
+    abilityId
+  ) {
+    const def = ABILITIES[abilityId];
+    if (def?.class === 'hunter' && def.scalesWith === 'ranged')
+      amount *= PERSONAL_HUNTER_BOW_SKILL_DAMAGE_MULTIPLIER;
   }
 
   // Master Armorer is a live equipment condition, not a stat baked at talent

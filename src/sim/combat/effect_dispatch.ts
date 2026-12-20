@@ -23,6 +23,10 @@ import {
   SPRINGMENDER_4PC_BONUS_JUMPS,
   setBonusFlag,
 } from '../content/ignivar_set_bonuses';
+import {
+  PERSONAL_HUNTER_BOW_ID,
+  PERSONAL_HUNTER_BOW_SKILL_DAMAGE_MULTIPLIER,
+} from '../content/personal_hunter_bow';
 import { ABILITIES, isDelvePos, MOBS } from '../data';
 import { dawnreaverDamageMultiplier } from '../dawnreaver_damage';
 import { logCascadeCast, recordCascadeInitial } from '../dev/cascade_playtest';
@@ -544,6 +548,12 @@ export function runEffects(
   // Dynamic DoT riders snapshot a fraction of the preceding resolved direct
   // hit, including its scaling and critical multiplier.
   let lastDirectDamage = 0;
+  const dawnstringDamageMult =
+    ability.class === 'hunter' &&
+    ability.scalesWith === 'ranged' &&
+    p.mainhandItemId === PERSONAL_HUNTER_BOW_ID
+      ? PERSONAL_HUNTER_BOW_SKILL_DAMAGE_MULTIPLIER
+      : 1;
   // Destruction's Brand copies health actually removed after the target-side
   // damage pipeline, not the pre-mitigation direct-hit roll above.
   let lastResolvedDirectDamage = 0;
@@ -1005,7 +1015,7 @@ export function runEffects(
         const effectiveDamage = Math.max(0, targetHpBefore - target.hp);
         // The crit rolled above is plumbed through as one argument (Coldsight
         // 4pc observes it; no extra roll happens anywhere downstream).
-        onHunterPrimaryDamage(ctx, p, target, res, finalDamage, crit);
+        onHunterPrimaryDamage(ctx, p, target, res, finalDamage * dawnstringDamageMult, crit);
         // A landed feral form strike (Marrowbreak) rolls the mainhand's melee
         // enchant; a no-op for every other ability (combat/equip_procs.ts).
         rollFeralStrikeEnchant(ctx, p, ability);
@@ -2186,7 +2196,7 @@ export function runEffects(
           kind: 'dot',
           remaining: dotDuration,
           duration: dotDuration,
-          value: dotBase + dotSp,
+          value: (dotBase + dotSp) * dawnstringDamageMult,
           tickInterval: eff.interval,
           tickTimer: eff.interval,
           sourceId: p.id,
@@ -2970,8 +2980,8 @@ export function runEffects(
           sourceId: p.id,
           pos: { ...zoneCenter },
           radius: eff.radius,
-          min: Math.round(eff.min * thundercallMult),
-          max: Math.round(eff.max * thundercallMult),
+          min: Math.round(eff.min * thundercallMult) * dawnstringDamageMult,
+          max: Math.round(eff.max * thundercallMult) * dawnstringDamageMult,
           // A delayed zone replaces its on-cast pulse with a pulse on the exact
           // duration edge. Keep it alive for that boundary tick so it does not
           // silently lose one authored wave.
@@ -2991,7 +3001,7 @@ export function runEffects(
               res.castTime,
               true,
               talentDmgMult,
-            ) * thundercallMult,
+            ) * thundercallMult * dawnstringDamageMult,
           allyBuffPct: eff.allyBuffPct,
           igniteFrac: eff.igniteFrac,
           slowMult: eff.slowMult,

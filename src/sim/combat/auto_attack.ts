@@ -30,6 +30,10 @@ import { shadowActionsLocked } from '../shadow_action_lock';
 // `ctx.rng` stream, drawn in the exact pre-move positions.
 
 import { WARSPIRIT_EMBERSCALE_2PC_CADENCE_STEPS } from '../content/ignivar_set_bonuses';
+import {
+  PERSONAL_HUNTER_BOW_AUTO_DAMAGE_MULTIPLIER,
+  PERSONAL_HUNTER_BOW_ID,
+} from '../content/personal_hunter_bow';
 import { isArenaPos, MOBS } from '../data';
 import { questGateBlocksAggro } from '../mob/quest_gated_aggro';
 import { forceDismount } from '../mounts';
@@ -463,6 +467,10 @@ export function rangedSwing(
   }
   // The shot/bolt is in flight: its miss roll and damage land when it reaches the
   // target (projectile_travel), and fizzle if the target dies before impact.
+  const damageMult =
+    !ranged.wand && attacker.kind === 'player' && attacker.mainhandItemId === PERSONAL_HUNTER_BOW_ID
+      ? PERSONAL_HUNTER_BOW_AUTO_DAMAGE_MULTIPLIER
+      : 1;
   scheduleProjectile(ctx, attacker, target, (atk, tgt) => {
     const missChance = swingMissChance(atk, tgt) + blindMissBonus(atk);
     if (ctx.rng.chance(missChance)) {
@@ -500,7 +508,7 @@ export function rangedSwing(
     ctx.dealDamage(
       atk,
       tgt,
-      Math.max(1, Math.round(dmg)),
+      Math.max(1, Math.round(dmg * damageMult)),
       crit,
       school,
       label,

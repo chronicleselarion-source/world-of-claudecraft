@@ -151,6 +151,43 @@ describe('private realm hunter bow', () => {
   });
 
 
+  it('doubles auto damage and triples ranged skill damage only with Dawnstring', () => {
+    function hits(equipped: boolean, skill?: 'arcane_shot' | 'serpent_sting'): number[] {
+      const sim = new Sim({
+        seed: 4509, playerClass: 'hunter', world: EMPTY_TEST_WORLD, autoEquip: false,
+      }) as Sim & { nextId: number; addEntity(entity: Entity): void };
+      const p = sim.player;
+      sim.setPlayerLevel(20, p.id);
+      if (equipped) {
+        sim.addItem(bow, 1, p.id);
+        sim.equipItem(bow, p.id);
+      }
+      const target = createMob(sim.nextId++, MOBS.training_dummy, 20, {
+        ...p.pos, z: p.pos.z + 4,
+      });
+      target.hostile = true;
+      target.maxHp = target.hp = 500_000;
+      sim.addEntity(target);
+      p.facing = 0;
+      sim.targetEntity(target.id);
+      if (skill) sim.castAbility(skill, p.id);
+      else sim.startAutoAttack();
+      const damage: number[] = [];
+      for (let i = 0; i < (skill === 'serpent_sting' ? 400 : 200); i++) {
+        for (const e of sim.tick()) {
+          if (e.type === 'damage' && e.sourceId === p.id) damage.push(e.amount);
+        }
+      }
+      return damage;
+    }
+
+    expect(hits(false)).toEqual([27, 28, 27, 28, 28]);
+    expect(hits(false, 'arcane_shot')).toEqual([50]);
+    expect(hits(true)).toEqual([1149, 1152, 1149, 1153, 1156]);
+    expect(hits(true, 'arcane_shot')).toEqual([675]);
+    expect(hits(true, 'serpent_sting')).toEqual([189, 189, 189, 189, 189]);
+  });
+
   it('halves new hunter cooldowns without changing a running cooldown on weapon swap', () => {
     const sim = fresh();
     const pid = sim.addPlayer('hunter', 'Testhunter');

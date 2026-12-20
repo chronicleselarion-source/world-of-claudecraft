@@ -3,6 +3,8 @@ import { type ItemDef, MAX_LEVEL } from '../types';
 export const PERSONAL_HUNTER_BOW_ID = 'dawnstring_founders_bow';
 export const PERSONAL_HUNTER_BOW_RANGE_MULTIPLIER = 2;
 export const PERSONAL_HUNTER_BOW_COOLDOWN_MULTIPLIER = 0.5;
+export const PERSONAL_HUNTER_BOW_AUTO_DAMAGE_MULTIPLIER = 2;
+export const PERSONAL_HUNTER_BOW_SKILL_DAMAGE_MULTIPLIER = 3;
 
 export function personalHunterBowBonuses(level: number) {
   const levelsGained = Math.max(1, Math.min(MAX_LEVEL, Math.floor(level))) - 1;
