@@ -73,6 +73,7 @@ import {
 import { formatNumber, t } from './i18n';
 import type { TranslationKey } from './i18n.catalog';
 import { openItemHistoryDialog } from './item_history_dialog';
+import { itemDetailsLabel } from './item_details_dialog';
 import { itemNumber, itemStatName } from './item_instance_tooltip';
 import type { MaterialSourcesDialogOptions } from './material_sources_dialog';
 import { wornItemCellParts } from './worn_item_cell_view';
@@ -134,6 +135,8 @@ export interface CtxMenuSeam {
  *  worse) a different copy of the same id. The slot REFERENCE lets an action
  *  re-resolve the copy at the moment it runs, the confirmDestroy precedent. */
 export interface BagMenuTarget {
+  /** Open the tapped copy’s read-only details on the touch HUD. */
+  inspect?: () => void;
   /** The clicked stack's index at menu-open time; -1 when the click was already
    *  stale (bagStackIndex's own miss value, which the sim refuses outright). */
   index: number;
@@ -220,7 +223,7 @@ export class BagItemActionMenu {
               (action.id !== 'viewSources' && action.id !== 'takeChosenQuantity'),
           )
         : vendorSellContextActions(vendorSellCount);
-    const rows = actions.map((action) => ({
+    const rows: PickerRow[] = actions.map((action) => ({
       act: action.id,
       html: esc(
         t(
@@ -229,7 +232,15 @@ export class BagItemActionMenu {
         ),
       ),
     }));
+    if (target.inspect) {
+      rows.unshift({ act: 'itemDetails', html: esc(itemDetailsLabel()) });
+    }
     this.paint(rows, x, y, (act) => {
+      if (act === 'itemDetails') {
+        this.deps.ctxMenu.element().style.display = 'none';
+        target.inspect?.();
+        return;
+      }
       const id = act as BagItemContextActionId;
       if (id === 'default') runDefault();
       else if (id === 'sellAll' && vendorSellCount !== undefined) {

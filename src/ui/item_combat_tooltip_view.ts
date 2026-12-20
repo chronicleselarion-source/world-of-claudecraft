@@ -1,10 +1,15 @@
-import { personalHunterBowBonuses, PERSONAL_HUNTER_BOW_ID } from '../sim/content/personal_hunter_bow';
+import {
+  personalHunterBowBonuses,
+  PERSONAL_HUNTER_BOW_AUTO_DAMAGE_MULTIPLIER,
+  PERSONAL_HUNTER_BOW_ID,
+  PERSONAL_HUNTER_BOW_SKILL_DAMAGE_MULTIPLIER,
+} from '../sim/content/personal_hunter_bow';
 // Quality modifies the original item line. Enchants and gems retain attribution.
 import { lootQualityBonuses, lootQualityWeapon } from '../sim/loot_quality';
 import { perfectedCollectionTopUp } from '../sim/professions/perfecting_bonus';
 import type { ItemDef, ItemInstancePayload } from '../sim/types';
 import { esc } from './esc';
-import { t } from './i18n';
+import { getLanguage, t } from './i18n';
 import { itemAffixTooltipLines, itemRatingTooltipLines } from './item_affix_tooltip';
 import { instanceBonusStatLines, itemNumber, itemStatName } from './item_instance_tooltip';
 import { riftBandTooltipLines, riftGemTooltipLines } from './rift_band_tooltip';
@@ -15,7 +20,8 @@ export function itemCombatTooltipLines(
   instance?: ItemInstancePayload,
   wearerLevel = 1,
 ): string {
-  const personalBow = item.id === PERSONAL_HUNTER_BOW_ID ? personalHunterBowBonuses(wearerLevel) : null;
+  const personalBow =
+    item.id === PERSONAL_HUNTER_BOW_ID ? personalHunterBowBonuses(wearerLevel) : null;
   // A band copy's quality Stamina already rides its rebuilt rolled line.
   const bonuses: Partial<Record<string, number>> =
     instance?.rift || instance?.riftBand ? {} : { ...lootQualityBonuses(item, instance) };
@@ -50,14 +56,33 @@ export function itemCombatTooltipLines(
   let html = '';
   if (personalBow) {
     const { attackPower, critChance, castHaste, xpMultiplier } = personalBow;
-    for (const bonus of [
-      'Double Auto Shot and ranged skill reach · Scales with your level',
-      'Hunter skill cooldowns reduced by 50%',
-      `+${attackPower} Attack Power`,
-      `+${Math.round(critChance * 100)}% Critical Strike Chance`,
-      `+${Math.round(castHaste * 100)}% Casting Speed`,
-      `+${Math.round((xpMultiplier - 1) * 100)}% Experience while equipped`,
-    ]) {
+    const ru = getLanguage() === 'ru_RU';
+    const auto = PERSONAL_HUNTER_BOW_AUTO_DAMAGE_MULTIPLIER;
+    const skills = PERSONAL_HUNTER_BOW_SKILL_DAMAGE_MULTIPLIER;
+    const crit = Math.round(critChance * 100);
+    const haste = Math.round(castHaste * 100);
+    const xp = Math.round((xpMultiplier - 1) * 100);
+    for (const bonus of ru
+      ? [
+          'Дальность автоатаки и стрелковых навыков ×2. Растёт с уровнем.',
+          'Время восстановления навыков охотника −50%',
+          `Урон автоатаки ×${auto}`,
+          `Урон стрелковых навыков ×${skills}`,
+          `+${attackPower} к силе атаки`,
+          `+${crit}% к шансу критического удара`,
+          `+${haste}% к скорости каста`,
+          `+${xp}% опыта, пока лук экипирован`,
+        ]
+      : [
+          'Double Auto Shot and ranged skill reach · Scales with your level',
+          'Hunter skill cooldowns reduced by 50%',
+          `Auto Shot damage ×${auto}`,
+          `Ranged skill damage ×${skills}`,
+          `+${attackPower} Attack Power`,
+          `+${crit}% Critical Strike Chance`,
+          `+${haste}% Casting Speed`,
+          `+${xp}% Experience while equipped`,
+        ]) {
       html += `<div class="tt-green">${esc(bonus)}</div>`;
     }
   }

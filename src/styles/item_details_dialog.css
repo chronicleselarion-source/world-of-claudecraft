@@ -1,0 +1,47 @@
+/* Tap-to-inspect uses the existing prompt family, not the floating hover card. */
+#prompt-stack:has(> .item-details-dialog) {
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+#prompt-stack .item-details-dialog {
+  box-sizing: border-box;
+  width: min(440px, calc(100vw - 32px));
+  min-width: 0;
+  max-width: 100%;
+  max-height: min(72dvh, 500px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.item-details-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  overflow-wrap: anywhere;
+  padding: 4px 5px;
+  line-height: 1.4;
+  text-align: left;
+  font-size: 15px;
+}
+
+.item-details-body .tt-title {
+  margin-bottom: 4px;
+  font-family: var(--title-font);
+  font-size: 17px;
+}
+
+.item-details-body .tt-sub {
+  color: var(--color-text-muted);
+}
+.item-details-body .tt-green {
+  color: #a4e77b;
+}
+.item-details-body .tt-red {
+  color: #ff887c;
+}
+
+#prompt-stack .item-details-dialog .prompt-actions button {
+  min-height: 44px;
+}

@@ -50,6 +50,7 @@ import { reputationTabHtml } from './hud/reputation';
 import { formatNumber, type TranslationKey, t, tPlural } from './i18n';
 import { iconDataUrl, professionIconUrl, professionImageUrl } from './icons';
 import type { ItemDragState } from './item_drag_state';
+import { closeItemDetailsDialogForOwner, openItemDetailsDialog } from './item_details_dialog';
 import { wornTooltipInstance } from './item_instance_tooltip';
 import { masterwroughtCapReadout } from './masterwrought_cap_view';
 import type { PainterHostPresentation } from './painter_host';
@@ -238,6 +239,7 @@ export class CharWindow {
   close(): void {
     const el = this.deps.root();
     if (el.style.display !== 'block') return;
+    closeItemDetailsDialogForOwner(el);
     el.style.display = 'none';
     this.deps.hideTooltip();
     this.deps.restoreFocus(this.openerFocus);
@@ -666,7 +668,7 @@ export class CharWindow {
         iconEl.classList.add('ui-socket', 'ui-socket--bag');
         iconEl.style.boxShadow = qualityGlowShadow(qColor);
       }
-      this.deps.attachTooltip(row, () => {
+      const wornDetails = () => {
         // Own worn copy's per-copy lines (seal, enchanted marker, maker's mark,
         // the phase 13 unique tag): read from IWorld.equipmentInstances, the
         // owner's FULL worn map on both hosts (offline the live meta, online
@@ -691,7 +693,22 @@ export class CharWindow {
               }),
             )}</div>`
           : '';
-        return `${this.deps.wornItemTooltip(item, instance)}${mwLine}<div class="tt-sub">${esc(t('hudChrome.paperdoll.unequipHint'))}</div>`;
+        return `${this.deps.wornItemTooltip(item, instance)}${mwLine}`;
+      };
+      this.deps.attachTooltip(
+        row,
+        () =>
+          `${wornDetails()}<div class="tt-sub">${esc(t('hudChrome.paperdoll.unequipHint'))}</div>`,
+      );
+      row.addEventListener('click', (ev) => {
+        if (!document.body.classList.contains('mobile-touch')) return;
+        if (
+          ev.target instanceof Element &&
+          ev.target.closest('.equip-unequip-btn, .equip-riftwalk')
+        )
+          return;
+        this.deps.hideTooltip();
+        openItemDetailsDialog(wornDetails(), row);
       });
       const riftwalk = isBandOfTranscendence(item.id, instance);
       if (riftwalk) {
@@ -725,9 +742,11 @@ export class CharWindow {
         this.doUnequip(slot, true);
       });
       row.appendChild(unequip);
-      // Right-click the slot (classic-MMO muscle memory; matches the bags grid).
+      // Desktop right-click still unequips. A touch hold must never do that.
       row.addEventListener('contextmenu', (ev) => {
         ev.preventDefault();
+        const pointer = (ev as PointerEvent).pointerType;
+        if (document.body.classList.contains('mobile-touch') && pointer !== 'mouse') return;
         this.doUnequip(slot, false);
       });
       // Drag the piece out onto the bags window to unequip it.

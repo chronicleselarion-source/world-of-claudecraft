@@ -129,6 +129,7 @@ import {
 } from './prompt_dialog';
 import { itemWithBandIcon } from './rift_band_art';
 import { tSim } from './sim_i18n';
+import { closeItemDetailsDialogForOwner, openItemDetailsDialog } from './item_details_dialog';
 import { bindTouchItemDrag } from './touch_item_drag';
 import { resolveTradeOfferSubmit } from './trade_view';
 import { svgIcon } from './ui_icons';
@@ -522,6 +523,7 @@ export class BagsWindow {
     // never runs the prompt's dismiss(). Tear any open prompt down here so it is not left
     // an orphaned aria-modal dialog floating over the closed window, then clear the inert
     // it set: a hidden window must never stay inert or the next open shows a dead grid.
+    closeItemDetailsDialogForOwner(el);
     dismissBagPrompts(el);
     this.skullBagPane.close();
     el.style.display = 'none';
@@ -2300,6 +2302,16 @@ export class BagsWindow {
         index,
         slot: s,
         opener: ev.currentTarget as HTMLElement,
+        inspect:
+          this.deps.isTouchHud() && opener
+            ? () => {
+                if (!opener.isConnected) return;
+                openItemDetailsDialog(
+                  this.deps.itemTooltip(item, s.instance, materialSourcesForDisplay(s)),
+                  opener,
+                );
+              }
+            : undefined,
         refuseNotHeld: () => this.deps.showError(tSim('error.noItem')),
       },
       x,
