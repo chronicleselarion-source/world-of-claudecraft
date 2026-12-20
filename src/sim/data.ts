@@ -12,6 +12,7 @@ import { WORLD_TOUCHUP } from './world_touchup.generated';
 // and owns the world-layout constants.
 
 import { BASE_ITEMS } from './content/items';
+import { PERSONAL_HUNTER_BOW, PERSONAL_HUNTER_BOW_ID } from './content/personal_hunter_bow';
 import {
   isAuthoredMapPresentation,
   usesOverworldSiteDressing,
@@ -441,6 +442,7 @@ export { STATIONS };
 
 export const ITEMS: Record<string, ItemDef> = mergeItems(
   BASE_ITEMS,
+  { [PERSONAL_HUNTER_BOW_ID]: PERSONAL_HUNTER_BOW },
   MEMBERSHIP_ITEMS,
   REFERRAL_ITEMS,
   PROFESSION_ITEMS,

@@ -1,3 +1,4 @@
+import { personalHunterBowBonuses, PERSONAL_HUNTER_BOW_ID } from './content/personal_hunter_bow';
 import { parkCatEnergy, takeCatFormEntryEnergy } from './combat/cat_form_energy';
 import { resetCraftedCollectionState } from './combat/crafted_collection_effects';
 import { SPOREMENDER_ARMOR_MULT } from './combat/druid_sporemender';
@@ -435,6 +436,11 @@ export function recalcPlayerStats(
   // Item-set bonuses from equipped pieces. Flat primary stats join the gear
   // totals so they feed every derivation below; AP/crit/pushback fold in at
   // their own steps (bonusAp, critChance, castPushbackReduction, knockbackResistance).
+  const personalBow = cls === 'hunter' && equipment.mainhand === PERSONAL_HUNTER_BOW_ID
+    ? personalHunterBowBonuses(lvl)
+    : null;
+  // The item definition already contributed its level-one Agility above.
+  if (personalBow) s.agi += personalBow.agility - personalHunterBowBonuses(1).agility;
   const setEff = aggregateSetBonuses(setCounts);
   clearUnequippedBenisonPrayers(e, setCounts.get('benison_dawnweave') ?? 0);
   resetCraftedCollectionState(
@@ -448,9 +454,9 @@ export function recalcPlayerStats(
   s.spi += setEff.spi;
   bonusSp += setEff.sp; // caster set 2-piece spell power (mirrors setEff.ap for melee)
   // Buff auras
-  let bonusAp = setEff.ap;
+  let bonusAp = setEff.ap + (personalBow?.attackPower ?? 0);
   let bonusDodge = 0;
-  let bonusCrit = 0;
+  let bonusCrit = personalBow?.critChance ?? 0;
   let bonusHaste = 0;
   let bearForm = false;
   let catForm = false;
@@ -760,7 +766,9 @@ export function recalcPlayerStats(
   e.rangedHaste = hasteFrac + bonusHaste;
   // Spell haste also folds in a spec mastery's passive haste (spellHastePct), so a
   // caster spec can shorten every cast; the cast-time tooltips read the same total.
-  e.spellHaste = hasteFrac + bonusHaste + (mods?.global.spellHastePct ?? 0);
+  e.spellHaste =
+    hasteFrac + bonusHaste + (mods?.global.spellHastePct ?? 0) +
+    (personalBow?.castHaste ?? 0);
   e.setProcs = setEff.procs;
   if (e.setProcs.length > 0 && !e.procReadyAt) e.procReadyAt = {};
   // The class-agnostic crit core (rating + talent/set crit + flat crit auras).

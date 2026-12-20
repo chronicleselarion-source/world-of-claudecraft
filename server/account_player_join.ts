@@ -1,3 +1,4 @@
+import { PERSONAL_HUNTER_BOW_ID } from '../src/sim/content/personal_hunter_bow';
 import type { Sim } from '../src/sim/sim';
 
 /** Load character state, then stamp authenticated account identity. The identity
@@ -23,6 +24,21 @@ export function addAccountPlayer(
     appearance: meta.appearance ?? null,
     tutorialGreetingSent: state === null,
   });
-  sim.meta(pid)!.accountId = accountId;
+  const joined = sim.meta(pid)!;
+  joined.accountId = accountId;
+  // Opt-in on the private realm only. This is the authenticated, realm-unique
+  // character name, not a value accepted by a gameplay command or saved blob.
+  const owner = process.env.WOC_PERSONAL_BOW_CHARACTER?.trim().toLowerCase();
+  if (
+    process.env.WOC_TEST_ACCESS &&
+    owner &&
+    name.toLowerCase() === owner &&
+    cls === 'hunter' &&
+    !joined.deedStats.itemsDiscovered.has(PERSONAL_HUNTER_BOW_ID)
+  ) {
+    sim.addItemInstance(PERSONAL_HUNTER_BOW_ID, { boundTo: pid }, pid, 1, {
+      source: 'private_realm:personal_grant',
+    });
+  }
   return pid;
 }

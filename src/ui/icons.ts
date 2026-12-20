@@ -3805,6 +3805,7 @@ const ITEM_RECIPES: Record<string, IconRecipe> = {
   // Collectible mount reins ship opaque painted item icons under woc-item-icon-v1 via
   // ITEM_IMAGE_IDS, so they need no procedural recipe here. The former GLB renderer is
   // historical tooling only; new or revised reins follow docs/design/item-icon-art-style.md.
+  dawnstring_founders_bow: r('wood', 'earthBrown', [{ p: 'bow', pal: 'earthBrown' }], ['sparkle']),
   worn_sword: r('steel', 'steel', ['sword']),
   gnarled_staff: r('wood', 'earthBrown', [{ p: 'staff', pal: 'earthBrown' }]),
   rusty_dagger: r('steel', 'earthBrown', [{ p: 'dagger', pal: 'earthBrown' }]),

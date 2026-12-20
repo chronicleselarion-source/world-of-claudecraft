@@ -11,6 +11,10 @@
 // `src/sim`-pure: no DOM/Three, no Math.random/Date.now. Reads only the static
 // content tables, so it stays deterministic and host-agnostic.
 
+import {
+  PERSONAL_HUNTER_BOW_ID,
+  PERSONAL_HUNTER_BOW_RANGE_MULTIPLIER,
+} from '../content/personal_hunter_bow';
 import { CLASSES, ITEMS } from '../data';
 import type { Entity, PlayerClass, WeaponInfo } from '../types';
 
@@ -153,5 +157,8 @@ export function rangedAutoProfile(
   const ranged = CLASSES[cls].ranged;
   if (!ranged) return undefined;
   if (ranged.wand && !wandAllowedInForm(e)) return undefined;
+  if (cls === 'hunter' && e.mainhandItemId === PERSONAL_HUNTER_BOW_ID) {
+    return { ...ranged, maxRange: ranged.maxRange * PERSONAL_HUNTER_BOW_RANGE_MULTIPLIER };
+  }
   return ranged;
 }

@@ -13,6 +13,11 @@
 
 import type { KnownAbility } from '../content/classes';
 import { applyTalentMods } from '../content/classes';
+import {
+  PERSONAL_HUNTER_BOW_COOLDOWN_MULTIPLIER,
+  PERSONAL_HUNTER_BOW_ID,
+  PERSONAL_HUNTER_BOW_RANGE_MULTIPLIER,
+} from '../content/personal_hunter_bow';
 import type { TalentAllocation, TalentModifiers } from '../content/talents';
 import { resolveAscensionAbility } from '../paladin_devotion';
 import type { ResolvedAbility } from '../sim';
@@ -102,6 +107,14 @@ export function applyAbilityCostTail(
   known: readonly KnownAbility[],
   mods: TalentModifiers,
 ): ResolvedAbility {
+  if (found.def.class === 'hunter' && actor.mainhandItemId === PERSONAL_HUNTER_BOW_ID) {
+    // Only the explicit cast range grows. Zero means melee, self-only, or an
+    // effect-local distance; leave those unchanged as well as AoE radii.
+    const def = found.def.range > 0
+      ? { ...found.def, range: found.def.range * PERSONAL_HUNTER_BOW_RANGE_MULTIPLIER }
+      : found.def;
+    found = { ...found, def, cooldown: found.cooldown * PERSONAL_HUNTER_BOW_COOLDOWN_MULTIPLIER };
+  }
   let cost = found.cost;
   if (
     cost > 0 &&

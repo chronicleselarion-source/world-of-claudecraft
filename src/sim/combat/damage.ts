@@ -25,6 +25,7 @@
 
 import { rollBossBuddyDrops } from '../buddy_drops';
 import { MEMBERSHIP_XP_MULTIPLIER } from '../content/membership';
+import { personalHunterBowBonuses, PERSONAL_HUNTER_BOW_ID } from '../content/personal_hunter_bow';
 import { ABILITIES, DELVES, GROUP_XP_BONUS, ITEMS, MOBS } from '../data';
 import * as deedsMod from '../deeds';
 import { reflectionIgnoresHit } from '../encounters/drowned_temple/reflection_guard';
@@ -2133,6 +2134,9 @@ export function grantXp(
     referralArmourXpActive(ctx, meta)
   ) {
     amount = Math.floor(amount * MEMBERSHIP_XP_MULTIPLIER);
+  }
+  if (meta.cls === 'hunter' && meta.equipment.mainhand === PERSONAL_HUNTER_BOW_ID) {
+    amount = Math.round(amount * personalHunterBowBonuses(p.level).xpMultiplier);
   }
   // Lifetime XP accrues for EVERY award, including at the cap — this is what
   // makes post-cap progression work. It feeds the virtual level, the

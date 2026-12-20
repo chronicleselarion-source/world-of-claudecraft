@@ -1,3 +1,4 @@
+import { personalHunterBowBonuses, PERSONAL_HUNTER_BOW_ID } from '../sim/content/personal_hunter_bow';
 // Quality modifies the original item line. Enchants and gems retain attribution.
 import { lootQualityBonuses, lootQualityWeapon } from '../sim/loot_quality';
 import { perfectedCollectionTopUp } from '../sim/professions/perfecting_bonus';
@@ -9,7 +10,12 @@ import { instanceBonusStatLines, itemNumber, itemStatName } from './item_instanc
 import { riftBandTooltipLines, riftGemTooltipLines } from './rift_band_tooltip';
 import { riftforgedBandTooltipLines, riftforgedItemTooltipLines } from './riftforged_band_tooltip';
 
-export function itemCombatTooltipLines(item: ItemDef, instance?: ItemInstancePayload): string {
+export function itemCombatTooltipLines(
+  item: ItemDef,
+  instance?: ItemInstancePayload,
+  wearerLevel = 1,
+): string {
+  const personalBow = item.id === PERSONAL_HUNTER_BOW_ID ? personalHunterBowBonuses(wearerLevel) : null;
   // A band copy's quality Stamina already rides its rebuilt rolled line.
   const bonuses: Partial<Record<string, number>> =
     instance?.rift || instance?.riftBand ? {} : { ...lootQualityBonuses(item, instance) };
@@ -22,6 +28,7 @@ export function itemCombatTooltipLines(item: ItemDef, instance?: ItemInstancePay
     bonuses[key] = (bonuses[key] ?? 0) + value;
   }
   const stats = { ...item.stats };
+  if (personalBow) stats.agi = personalBow.agility;
   for (const key of ['armor', 'str', 'agi', 'sta', 'int', 'spi'] as const) {
     if (bonuses[key]) stats[key] = (stats[key] ?? 0) + bonuses[key];
   }
@@ -41,6 +48,19 @@ export function itemCombatTooltipLines(item: ItemDef, instance?: ItemInstancePay
     if (bonus) resolved[key] = (item[key] ?? 0) + bonus;
   }
   let html = '';
+  if (personalBow) {
+    const { attackPower, critChance, castHaste, xpMultiplier } = personalBow;
+    for (const bonus of [
+      'Double Auto Shot and ranged skill reach · Scales with your level',
+      'Hunter skill cooldowns reduced by 50%',
+      `+${attackPower} Attack Power`,
+      `+${Math.round(critChance * 100)}% Critical Strike Chance`,
+      `+${Math.round(castHaste * 100)}% Casting Speed`,
+      `+${Math.round((xpMultiplier - 1) * 100)}% Experience while equipped`,
+    ]) {
+      html += `<div class="tt-green">${esc(bonus)}</div>`;
+    }
+  }
   const weapon = lootQualityWeapon(item, instance);
   if (weapon) {
     html += `<div class="tt-stat">${esc(
