@@ -1,6 +1,7 @@
 // Test realm only. Keeps the upstream game and both HTTP/WS endpoints private.
 import {spawn} from 'node:child_process';
 import {randomBytes,timingSafeEqual} from 'node:crypto';
+import {readFileSync} from 'node:fs';
 import {createServer,request} from 'node:http';
 import {connect} from 'node:net';
 
@@ -18,7 +19,15 @@ const ttl=4*3600*1000;
 const cookieName=local?'woc-test':'__Host-woc-test';
 const cookie=(r)=>String(r.headers.cookie??'').split(';').map(s=>s.trim()).find(s=>s.startsWith(cookieName+'='))?.slice(cookieName.length+1);
 const auth=r=>(sessions.get(cookie(r))??0)>Date.now();
-const page='<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>World of Claudecraft – приватний тест</title><style>body{background:#161c23;color:#f5e5bb;font:18px system-ui;margin:12vh auto;padding:24px;max-width:440px}input,button{box-sizing:border-box;font:inherit;width:100%;margin-top:12px;padding:13px;border-radius:8px}button{background:#e8c178;border:0;color:#231708}h1{line-height:1.1}</style><h1>World of Claudecraft</h1><p>Приватний тестовий сервер.</p><form method=post action="/__private"><label>Код доступу<input type=password name=code required maxlength=120 autocomplete=current-password></label><button>Увійти</button></form>';
+// Chrome's installer fetches these public presentation assets without the
+// invite cookie. Keep the allowlist exact; HTML, API, and WebSockets stay gated.
+const installAssets = new Map([
+ ['/manifest.webmanifest','application/manifest+json'],
+ ['/icon-192.png','image/png'],
+ ['/icon-512.png','image/png'],
+ ['/apple-touch-icon.png','image/png'],
+].map(([path,type])=>[path,{type,body:readFileSync(new URL('../../public'+path,import.meta.url))}]));
+const page='<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>World of Claudecraft – приватний тест</title><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#161c23"><style>body{background:#161c23;color:#f5e5bb;font:18px system-ui;margin:12vh auto;padding:24px;max-width:440px}input,button{box-sizing:border-box;font:inherit;width:100%;margin-top:12px;padding:13px;border-radius:8px}button{background:#e8c178;border:0;color:#231708}h1{line-height:1.1}</style><h1>World of Claudecraft</h1><p>Приватний тестовий сервер.</p><form method=post action="/__private"><label>Код доступу<input type=password name=code required maxlength=120 autocomplete=current-password></label><button>Увійти</button></form>';
 function clearCookies(headers){
  const c=String(headers.cookie??'').split(';').map(s=>s.trim()).filter(s=>!s.startsWith(cookieName+'=')).join('; ');
  if(c)headers.cookie=c;else delete headers.cookie;
@@ -30,6 +39,11 @@ function health(res){
 const server=createServer(async(r,res)=>{
  const path=(r.url??'').split('?')[0];
  if(path==='/__woc_ready')return health(res);
+ const asset=installAssets.get(path);
+ if(asset&&(r.method==='GET'||r.method==='HEAD')){
+  res.writeHead(200,{'Content-Type':asset.type,'Content-Length':asset.body.length,'Cache-Control':'public, max-age=300','X-Content-Type-Options':'nosniff'});
+  return res.end(r.method==='HEAD'?undefined:asset.body);
+ }
  if(path==='/__private'&&r.method==='POST'){
   const key=(String(r.headers['x-forwarded-for']??'').split(',').at(-1)?.trim()||r.socket.remoteAddress);
   const ts=Date.now(); let entry=limit.get(key);

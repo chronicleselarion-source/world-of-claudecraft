@@ -1,6 +1,6 @@
 {
-  "name": "World of ClaudeCraft",
-  "short_name": "ClaudeCraft",
+  "name": "World of ClaudeCraft Private",
+  "short_name": "ClaudeCraft Private",
   "description": "World of ClaudeCraft mobile realm",
   "start_url": "/",
   "scope": "/",
@@ -27,5 +27,6 @@
       "type": "image/png",
       "purpose": "any"
     }
-  ]
+  ],
+  "id": "/"
 }
