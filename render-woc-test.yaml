@@ -31,7 +31,9 @@ services:
           property: connectionString
 databases:
   - name: chronicles-woc-test-db
-    plan: free
+    plan: 0.1c-256mb
+    diskSizeGB: 1
+    storageAutoscalingEnabled: false
     region: frankfurt
     postgresMajorVersion: "16"
     ipAllowList: []
