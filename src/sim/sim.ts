@@ -1441,6 +1441,7 @@ export interface PlayerMeta
   guildMembership: GuildMembership | null;
   vendorBuyback: InvSlot[];
   copper: number;
+  privateRealmGoldGrant?: true;
   equipment: PlayerEquipment;
   // Per-slot ItemInstancePayload for whichever equipped piece carries one (an
   // enchanted item's rolled.stats, see src/sim/professions/enchanting.ts, or a
@@ -2981,6 +2982,7 @@ export class Sim {
       if (s.unlockedMilestones)
         for (const id of s.unlockedMilestones) meta.unlockedMilestones.add(id);
       meta.copper = s.copper;
+      if (s.privateRealmGoldGrant === true) meta.privateRealmGoldGrant = true;
       meta.equipment = { ...s.equipment };
       meta.equipmentInstance = {};
       // ONE aggregated dev-channel line per character load, not one per row: a
@@ -3815,6 +3817,7 @@ export class Sim {
         ? { toolEffectSlots: structuredCloneToolEffectSlots(meta.toolEffectSlots) }
         : {}),
       copper: meta.copper,
+      ...(meta.privateRealmGoldGrant ? { privateRealmGoldGrant: true as const } : {}),
       hp: e.hp,
       // A druid saved while shifted runs on rage/energy with its mana parked in
       // savedMana; persist the parked mana so reload (always caster form) restores

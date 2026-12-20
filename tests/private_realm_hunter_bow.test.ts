@@ -23,10 +23,20 @@ describe('private realm hunter bow', () => {
       expect(sim.countItem(bow, p1)).toBe(1);
       expect(sim.countItem(bow, p2)).toBe(0);
       expect(sim.meta(p1)!.inventory.find((s) => s.itemId === bow)?.instance?.boundTo).toBe(p1);
+      expect(sim.meta(p1)!.copper - sim.meta(p2)!.copper).toBe(2_500_000);
       const state = sim.serializeCharacter(p1)!;
+      expect(state.privateRealmGoldGrant).toBe(true);
+      // A character who got the bow on the previous release before the gold
+      // still receives the gold once, without getting a second bow.
+      const bowOnly = { ...state, copper: state.copper - 2_500_000, privateRealmGoldGrant: undefined };
+      const prior = fresh();
+      const priorPid = addAccountPlayer(prior, 100, 1, 'hunter', 'Testhunter', bowOnly, meta);
+      expect(prior.countItem(bow, priorPid)).toBe(1);
+      expect(prior.meta(priorPid)!.copper).toBe(state.copper);
       const restored = fresh();
       const pid = addAccountPlayer(restored, 100, 1, 'hunter', 'Testhunter', state, meta);
       expect(restored.countItem(bow, pid)).toBe(1);
+      expect(restored.meta(pid)!.copper).toBe(state.copper);
       vi.stubEnv('WOC_TEST_ACCESS', '');
       const publicSim = fresh();
       const publicPid = addAccountPlayer(publicSim, 100, 1, 'hunter', 'Testhunter', null, meta);

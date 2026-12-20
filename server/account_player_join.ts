@@ -29,16 +29,17 @@ export function addAccountPlayer(
   // Opt-in on the private realm only. This is the authenticated, realm-unique
   // character name, not a value accepted by a gameplay command or saved blob.
   const owner = process.env.WOC_PERSONAL_BOW_CHARACTER?.trim().toLowerCase();
-  if (
-    process.env.WOC_TEST_ACCESS &&
-    owner &&
-    name.toLowerCase() === owner &&
-    cls === 'hunter' &&
-    !joined.deedStats.itemsDiscovered.has(PERSONAL_HUNTER_BOW_ID)
-  ) {
-    sim.addItemInstance(PERSONAL_HUNTER_BOW_ID, { boundTo: pid }, pid, 1, {
-      source: 'private_realm:personal_grant',
-    });
+  if (process.env.WOC_TEST_ACCESS && owner && name.toLowerCase() === owner && cls === 'hunter') {
+    // Stamp and balance travel together in the normal character save.
+    if (!joined.privateRealmGoldGrant) {
+      joined.copper += 250 * 10_000;
+      joined.privateRealmGoldGrant = true;
+    }
+    if (!joined.deedStats.itemsDiscovered.has(PERSONAL_HUNTER_BOW_ID)) {
+      sim.addItemInstance(PERSONAL_HUNTER_BOW_ID, { boundTo: pid }, pid, 1, {
+        source: 'private_realm:personal_grant',
+      });
+    }
   }
   return pid;
 }
