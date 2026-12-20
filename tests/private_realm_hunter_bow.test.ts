@@ -70,8 +70,8 @@ describe('private realm hunter bow', () => {
     sim.equipItem(bow, pid);
     expect(m.equipment.mainhand).toBe(bow);
     expect(rangedAutoProfile(p, m.cls)?.maxRange).toBe(70);
-    expect(p.attackPower - ap).toBe(100); // +50 AP and +50 from Agility
-    expect(p.rangedPower - rap).toBe(150); // +50 AP and +100 from Agility
+    expect(p.attackPower - ap).toBe(750); // +700 AP and +50 from Agility
+    expect(p.rangedPower - rap).toBe(800); // +700 AP and +100 from Agility
     expect(p.sharedCritBonus - shared).toBeCloseTo(0.8);
     expect(p.critChance - crit).toBeCloseTo(0.825);
     expect(p.spellHaste - cast).toBeCloseTo(0.7);
@@ -90,6 +90,14 @@ describe('private realm hunter bow', () => {
     expect(rangedAutoProfile(p, m.cls)?.maxRange).toBe(35);
   });
 
+  it('adds 35 AP per level without compounding and clamps to the supported levels', () => {
+    for (let level = 1; level <= 20; level++) {
+      expect(personalHunterBowBonuses(level).attackPower).toBe(700 + (level - 1) * 35);
+    }
+    expect(personalHunterBowBonuses(0).attackPower).toBe(700);
+    expect(personalHunterBowBonuses(22).attackPower).toBe(1365);
+  });
+
   it('scales while equipped through level 20 without changing the unequipped hunter', () => {
     const sim = fresh();
     const pid = sim.addPlayer('hunter', 'Testhunter');
@@ -99,7 +107,7 @@ describe('private realm hunter bow', () => {
     sim.equipItem(bow, pid);
     sim.setPlayerLevel(20, pid);
     expect(personalHunterBowBonuses(20)).toEqual({
-      attackPower: 100, agility: 100, critChance: 0.9, castHaste: 1, xpMultiplier: 2.5,
+      attackPower: 1365, agility: 100, critChance: 0.9, castHaste: 1, xpMultiplier: 2.5,
     });
     const powered = [p.stats.agi, p.attackPower, p.sharedCritBonus, p.spellHaste];
     const before = m.lifetimeXp;
@@ -107,7 +115,7 @@ describe('private realm hunter bow', () => {
     expect(m.lifetimeXp - before).toBe(50);
     sim.unequipItem('mainhand', pid);
     expect(powered[0] - p.stats.agi).toBe(100);
-    expect(powered[1] - p.attackPower).toBe(200);
+    expect(powered[1] - p.attackPower).toBe(1465);
     expect(powered[2] - p.sharedCritBonus).toBeCloseTo(0.9);
     expect(powered[3] - p.spellHaste).toBeCloseTo(1);
   });

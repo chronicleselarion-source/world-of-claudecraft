@@ -5,9 +5,10 @@ export const PERSONAL_HUNTER_BOW_RANGE_MULTIPLIER = 2;
 export const PERSONAL_HUNTER_BOW_COOLDOWN_MULTIPLIER = 0.5;
 
 export function personalHunterBowBonuses(level: number) {
-  const progress = (Math.max(1, Math.min(MAX_LEVEL, Math.floor(level))) - 1) / (MAX_LEVEL - 1);
+  const levelsGained = Math.max(1, Math.min(MAX_LEVEL, Math.floor(level))) - 1;
+  const progress = levelsGained / (MAX_LEVEL - 1);
   return {
-    attackPower: 50 + Math.round(50 * progress),
+    attackPower: 700 + 35 * levelsGained,
     agility: 50 + Math.round(50 * progress),
     critChance: (80 + Math.round(10 * progress)) / 100,
     castHaste: (70 + Math.round(30 * progress)) / 100,
