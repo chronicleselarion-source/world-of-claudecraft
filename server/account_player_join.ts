@@ -31,9 +31,11 @@ export function addAccountPlayer(
   const owner = process.env.WOC_PERSONAL_BOW_CHARACTER?.trim().toLowerCase();
   if (process.env.WOC_TEST_ACCESS && owner && name.toLowerCase() === owner && cls === 'hunter') {
     // Stamp and balance travel together in the normal character save.
-    if (!joined.privateRealmGoldGrant) {
-      joined.copper += 250 * 10_000;
-      joined.privateRealmGoldGrant = true;
+    if (joined.privateRealmGoldGrant !== 2) {
+      // Legacy true means the first 250g was already delivered.
+      const goldAlreadyGranted = joined.privateRealmGoldGrant === true ? 250 : 0;
+      joined.copper += (5_250 - goldAlreadyGranted) * 10_000;
+      joined.privateRealmGoldGrant = 2;
     }
     if (!joined.deedStats.itemsDiscovered.has(PERSONAL_HUNTER_BOW_ID)) {
       sim.addItemInstance(PERSONAL_HUNTER_BOW_ID, { boundTo: pid }, pid, 1, {

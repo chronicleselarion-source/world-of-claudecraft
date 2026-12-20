@@ -23,16 +23,23 @@ describe('private realm hunter bow', () => {
       expect(sim.countItem(bow, p1)).toBe(1);
       expect(sim.countItem(bow, p2)).toBe(0);
       expect(sim.meta(p1)!.inventory.find((s) => s.itemId === bow)?.instance?.boundTo).toBe(p1);
-      expect(sim.meta(p1)!.copper - sim.meta(p2)!.copper).toBe(2_500_000);
+      expect(sim.meta(p1)!.copper - sim.meta(p2)!.copper).toBe(52_500_000);
       const state = sim.serializeCharacter(p1)!;
-      expect(state.privateRealmGoldGrant).toBe(true);
+      expect(state.privateRealmGoldGrant).toBe(2);
       // A character who got the bow on the previous release before the gold
       // still receives the gold once, without getting a second bow.
-      const bowOnly = { ...state, copper: state.copper - 2_500_000, privateRealmGoldGrant: undefined };
+      const bowOnly = { ...state, copper: state.copper - 52_500_000, privateRealmGoldGrant: undefined };
       const prior = fresh();
       const priorPid = addAccountPlayer(prior, 100, 1, 'hunter', 'Testhunter', bowOnly, meta);
       expect(prior.countItem(bow, priorPid)).toBe(1);
       expect(prior.meta(priorPid)!.copper).toBe(state.copper);
+      const goldAlreadyReceived = {
+        ...state, copper: state.copper - 50_000_000, privateRealmGoldGrant: true as const,
+      };
+      const priorGold = fresh();
+      const priorGoldPid = addAccountPlayer(priorGold, 100, 1, 'hunter', 'Testhunter', goldAlreadyReceived, meta);
+      expect(priorGold.meta(priorGoldPid)!.copper).toBe(state.copper);
+      expect(priorGold.countItem(bow, priorGoldPid)).toBe(1);
       const restored = fresh();
       const pid = addAccountPlayer(restored, 100, 1, 'hunter', 'Testhunter', state, meta);
       expect(restored.countItem(bow, pid)).toBe(1);

@@ -87,7 +87,7 @@ export interface CharacterState extends ReferralRewardState {
   // existed loads byte-identically.
   toolEffectSlots?: Partial<Record<string, ToolEffectSlot>>;
   copper: number;
-  privateRealmGoldGrant?: true;
+  privateRealmGoldGrant?: true | 2;
   hp: number;
   resource: number;
   // `y` is written ONLY when the body stood on an authored deck above the
