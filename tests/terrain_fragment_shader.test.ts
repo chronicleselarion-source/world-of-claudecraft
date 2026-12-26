@@ -261,6 +261,8 @@ describe('insane terrain fragment shader', () => {
       const shader = await compileTerrainShader(search);
 
       expect(shader.vertexShader).toContain('attribute float aTerrainPresenceMask;');
+      expect(shader.fragmentShader).toContain('dirtAlb = mix(dirtAlb,ebStone,');
+      expect(shader.fragmentShader).not.toContain('vWocLowMask');
       expect(shader.fragmentShader.match(/wocGroundHeightSmooth\(tuv/g) ?? []).toHaveLength(
         parallaxCalls,
       );
@@ -433,6 +435,14 @@ describe('lambert terrain fill under the standard-materials rig', () => {
     expect(shader.fragmentShader).toContain('diffuseColor *= texture2D( map, wocDetailUv );');
     expect(shader.fragmentShader).toContain('float wocRoadRaw = clamp(vWocLowMask.x, 0.0, 1.0);');
     expect(shader.fragmentShader).toContain('float wocSandRaw = clamp(vWocLowMask.y, 0.0, 1.0);');
+    const paving = shader.fragmentShader.slice(
+      shader.fragmentShader.indexOf('float ebTown'),
+      shader.fragmentShader.indexOf('float wocCliffW'),
+    );
+    expect(paving).toContain('float ebWear = wocDirtW * (1.0 - wocSandW)');
+    expect(paving).toContain('diffuseColor.rgb = mix(diffuseColor.rgb,ebStone,');
+    expect(paving).toContain('vWocCamDist');
+    expect(paving).not.toMatch(/texture\w*\(|vSplat|vExtra|dirtAlb|\bsin\(/);
     expect(shader.fragmentShader).toContain('float wocSubW = smoothstep(-0.06, -1.65, wocRelY);');
     expect(shader.fragmentShader).not.toContain('wocSurfFoam');
   });

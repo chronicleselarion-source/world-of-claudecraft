@@ -28,7 +28,7 @@ import {
 import { runBoundedLane } from './build_lane_core';
 import { isCanvasDrawableImage } from './canvas_drawable';
 import { type ChunkGrid, type GroundPendingAt, orderCellsForEntry } from './chunk_residency_core';
-import { EASTBROOK_PAVING } from './eastbrook_paving';
+import { eastbrookPaving } from './eastbrook_paving';
 import { GFX, type GfxSettings, SUN_DIR, sharedUniforms } from './gfx';
 import {
   cellCountsAsPending,
@@ -1998,7 +1998,7 @@ function buildSplatMaterial(
           axisW);
         // marsh swaps packed dirt for wet mud (roads, hub discs included)
         dirtAlb = mix(dirtFlat, dirtWall, dirtWallW);
-        ${isBuiltinWorldActive() ? EASTBROOK_PAVING : ''}
+        ${isBuiltinWorldActive() ? eastbrookPaving('splat') : ''}
         }
         vec3 rockAlb = vec3(0.0);
         float wallCav = 0.0;
@@ -2567,6 +2567,7 @@ function buildLambertMaterial(brush: BrushUniforms): THREE.MeshLambertMaterial {
           wocDetailFade * 0.85
         );
         diffuseColor.rgb = mix(diffuseColor.rgb, wocRoadTone, wocDirtW * 0.88);
+        ${isBuiltinWorldActive() ? eastbrookPaving('lambert') : ''}
         diffuseColor.rgb *= 1.0 - wocPathEdge * 0.09;
         float wocCliffW = 1.0 - smoothstep(0.55, 0.80, wocSlopeUp);
         float wocRockPatch = sin(vWocWPos.x * 0.11 + vWocWPos.z * 0.09 + sin(vWocWPos.z * 0.05 - vWocWPos.x * 0.06) * 1.6) * 0.5 + 0.5;
