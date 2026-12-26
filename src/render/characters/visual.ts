@@ -186,6 +186,7 @@ import { createTurnInPlaceState, stepTurnInPlace } from './turn_in_place_core';
 import { warriorActionBlend } from './warrior_action_blend';
 import { WarriorActionProps } from './warrior_action_props';
 import { WarriorBodyEffects } from './warrior_body_effects';
+import { travelLayers, WayfarerMantle } from './wayfarer_mantle';
 import { SPIN_ATTACK_VISUAL_DURATION, weaponAttackStyle } from './weapon_attack_style_core';
 import { fixedHandPropsShown, swappedClip, weaponLoadout } from './weapon_loadout_core';
 import {
@@ -691,7 +692,8 @@ export class CharacterVisual {
     this.wocHelmHidden = helmHidden;
     this.wocDressed = true;
     this.wocDefaultDressed = false;
-    this.applyWocWorn(wocWornFromEquipment(manifest, equipped, helmHidden));
+    const worn = wocWornFromEquipment(manifest, equipped, helmHidden);
+    this.applyWocWorn(this.mantle ? travelLayers(worn, manifest.defaultEquipment) : worn);
     return true;
   }
 
@@ -1164,6 +1166,7 @@ export class CharacterVisual {
   private readonly weaponVfxTuningScratch: WeaponVfxTuning = { ...DEFAULT_TUNING };
   /** Long-hair secondary motion (modular styles with sway morphs; empty and
    *  free on every other rig). */
+  private mantle: WayfarerMantle | null = null;
   private hairSway = new HairSwayDriver();
   // Skin payloads whose orientation blends to a root-relative pin (see
   // applySkinOrientation): bows aim upright DURING the shot, bow-slot guns
@@ -1577,6 +1580,9 @@ export class CharacterVisual {
     // No-op for a fixed rig.
     try {
       configureTightBoneTextures(this.model);
+      if (prep.def.wocCharacter && opts?.wocArmorDetail !== 'crowd') {
+        this.mantle = WayfarerMantle.attach(this.model, key, prep.def.wocCharacter.fit);
+      }
       if (key === 'player_warrior' || key === 'player_warrior_modular')
         this.actionProps = new WarriorActionProps(this.model);
       timeBuildSpan('view-part:materials', () =>
@@ -2369,6 +2375,7 @@ export class CharacterVisual {
       // it rides the animated branch: a throttled far rig has no business
       // integrating a hair spring.
       this.hairSway.update(dt, s);
+      this.mantle?.update(dt, s.moving, reducedMotion || s.dead || s.swimming);
     }
     this.syncDeathGrounding(s.dead);
   }

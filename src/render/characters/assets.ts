@@ -114,6 +114,7 @@ import { shareRigSkeleton } from './rig_shared_skeleton';
 import { attachSharedDepthMaterials, clearSharedDepthMaterials } from './shadow_depth_materials';
 import { characterMeshCastsShadow } from './shadow_policy';
 import { prepareShardpikeThrowClip } from './shardpike_throw_clip';
+import { fitSilverWolf, wolfBite } from './silver_wolf';
 import { weaponSkinAttachBone, weaponSkinHandling } from './skin_attack';
 import { optimizeSkinGpuLayout } from './skin_gpu_layout';
 import { notePosedCullCentre } from './skinned_cull_bounds';
@@ -2168,6 +2169,7 @@ export function assembleModel(
     return assembleModular(def, look ?? DEFAULT_LOOK, weaponItemId, offhandItemId, opts);
   }
   const root = cloneSkinned(optimizedScene(def.url));
+  if (def === VISUALS.mob_wolf) fitSilverWolf(root);
   shareRigSkeleton(root);
   // A WOC body's armor is its own streamed file per set, bound to this clone's
   // skeleton by bone name (woc_armor_bind.ts); attached before the passes below
@@ -2866,6 +2868,11 @@ function buildTintedClone(
     }
     if (envMapIntensity !== undefined) std.envMapIntensity = envMapIntensity;
     if (envSheen !== undefined) applyEnvSheen(std, envSheen);
+    if (s.userData.valePlate && !matte) {
+      std.roughness = 0.46;
+      std.metalness = 0.24;
+      std.color.multiplyScalar(1.19);
+    }
   }
   if (!GFX.standardMaterials) applyLowReadabilityLift(mat, role, authored, selfIllumination);
   return mat;
@@ -3114,6 +3121,10 @@ export function prepareVisual(key: string): PreparedVisual {
     clips.set(PALADIN_BASTION_SWEEP_CLIP, createPaladinBastionSweepClip(sweepBase));
   }
 
+  if (key === 'mob_wolf' || key === 'greyjaw') {
+    const attack = clips.get('Attack');
+    if (attack) clips.set('Attack', wolfBite(attack));
+  }
   applyClipTrackDrops(clips, def.clipTrackDrops);
   applyClipPositionDrops(clips, def.clipPositionDrops);
   // These prepared gestures use KayKit axes and cannot bind to the WOC rig.

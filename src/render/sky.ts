@@ -69,7 +69,7 @@ export type SkyKey = BiomeId | 'farshore';
 const HDRI_TUNE: Record<SkyKey, { gain: number; clamp: number; contrast?: number }> = {
   // clamp reined in from 2.6 with the contrast pass, so the re-expanded cloud
   // tops do not just feed the bloom smear instead
-  vale: { gain: 0.6, clamp: 2.0, contrast: 1.25 },
+  vale: { gain: 0.74, clamp: 2.1, contrast: 1.17 },
   marsh: { gain: 0.6, clamp: 2.0, contrast: 1.25 },
   peaks: { gain: 0.48, clamp: 1.7, contrast: 1.15 },
   // Paint-only biomes reuse the closest shipped sky (no new HDRI downloads).

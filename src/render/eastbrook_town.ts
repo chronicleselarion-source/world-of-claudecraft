@@ -27,6 +27,7 @@ import {
   applyEastbrookTownSurfaceDetail,
   EASTBROOK_SURFACE_ATLAS_URL,
   EASTBROOK_SURFACE_NORMAL_SCALE,
+  type EastbrookSurfaceSemantic,
   eastbrookSurfaceAtlasMetadata,
   eastbrookSurfaceAtlasTexture,
   eastbrookSurfaceGeometry,
@@ -296,6 +297,17 @@ function materialColor(material: THREE.Material, url: string): THREE.Color {
   return source.color?.clone() ?? new THREE.Color(0xffffff);
 }
 
+// Linear multipliers for chalk plaster, sun-bleached limestone and slate roofs.
+const VALE_FINISH: Partial<Record<EastbrookSurfaceSemantic, readonly [number, number, number]>> = {
+  warmPlaster: [1.54, 1.43, 1.24],
+  lightStoneBlocks: [1.42, 1.29, 1.12],
+  lightGrayStone: [1.26, 1.2, 1.09],
+  cobaltRoofShingles: [1.92, 1.58, 1.05],
+  verticalDarkTimber: [1.55, 1.28, 1.13],
+  horizontalWarmTimber: [1.43, 1.33, 1.17],
+  warmGoldMetal: [1.23, 1.35, 1.24],
+};
+
 function materialIsEmissive(material: THREE.Material): boolean {
   const source = material as THREE.Material & { emissive?: THREE.Color };
   return (
@@ -358,17 +370,29 @@ function geometryFromMesh(
       ? repaintStallCanopy(normalizedGeometry, new THREE.Color(stallCanopyColor(canopyVariant)))
       : null;
   const finalColor = normalizedGeometry.getAttribute('color');
-  return indexExactVertexTuples(
-    eastbrookSurfaceGeometry(normalizedGeometry, (index) =>
-      canopy?.[index]
-        ? STALL_CANOPY_SEMANTIC
-        : eastbrookTownSemanticForColor(
-            finalColor.getX(index),
-            finalColor.getY(index),
-            finalColor.getZ(index),
-          ),
-    ),
+  const surfaced = eastbrookSurfaceGeometry(normalizedGeometry, (index) =>
+    canopy?.[index]
+      ? STALL_CANOPY_SEMANTIC
+      : eastbrookTownSemanticForColor(
+          finalColor.getX(index),
+          finalColor.getY(index),
+          finalColor.getZ(index),
+        ),
   );
+  // Classify before recolouring so the atlas UVs and the original template
+  // stay intact. The vendor awnings and emissive windows retain their colours.
+  if (!materialIsEmissive(material)) {
+    const paint = surfaced.getAttribute('color');
+    for (let i = 0; i < paint.count; i++) {
+      if (canopy?.[i]) continue;
+      const r = paint.getX(i),
+        g = paint.getY(i),
+        b = paint.getZ(i);
+      const tint = VALE_FINISH[eastbrookTownSemanticForColor(r, g, b)];
+      if (tint) paint.setXYZ(i, r * tint[0], g * tint[1], b * tint[2]);
+    }
+  }
+  return indexExactVertexTuples(surfaced);
 }
 
 function mergeParts(parts: THREE.BufferGeometry[], label: string): THREE.BufferGeometry | null {

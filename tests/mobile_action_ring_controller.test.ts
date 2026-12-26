@@ -123,3 +123,46 @@ describe('buildMobileActionRing aiming ownership', () => {
     expect(ring?.view.tick(world(activeAimSlot)).slots.every((slot) => !slot.aiming)).toBe(true);
   });
 });
+
+it('keeps twelve quick taps separate from the four gesture controls and ignores empty slots', () => {
+  const parent = document.createElement('div');
+  parent.id = 'mobile-controls';
+  document.body.append(parent);
+  document.body.classList.add('hud-mobile-landscape');
+  const castSlot = vi.fn();
+  const ring = buildMobileActionRing({
+    writers,
+    iconBackground: () => '',
+    sourceSlot: (buttonIndex, direction) => sourceSlotForMobileButton(0, buttonIndex, direction),
+    hasSourceSlot: (buttonIndex, direction) =>
+      mobileButtonHasSourceSlot(0, buttonIndex, undefined, direction),
+    aimOwnsButton: (buttonIndex) => mobileButtonOwnsSourceSlot(0, buttonIndex, null),
+    cancelAim: vi.fn(),
+    actionForSlot: (slot) => (slot === 11 ? null : { type: 'ability', id: ability.def.id }),
+    abilityForSlot: () => ability,
+    itemForSlot: () => null,
+    empoweredAbilityIdForSlot: () => null,
+    bindModeActive: () => false,
+    takeSuppressedClick: () => false,
+    castSlot,
+    cyclePage: vi.fn(),
+    activateFixedAttackSlot: vi.fn(),
+    attackNearest: null,
+    attackTapState: () => ({ autoAttack: false, hasLiveHostileTarget: false }),
+    hideTooltip: vi.fn(),
+    consumePeekGuard: vi.fn(),
+    bindEmpoweredHold: vi.fn(),
+  });
+
+  const keys = parent.querySelectorAll('button[data-belt-slot]');
+  expect(keys).toHaveLength(12);
+  expect(ring?.slotBtns).toHaveLength(4);
+  ring?.view.tick(world(null));
+  for (const index of [0, 10, 11]) {
+    const touch = { pointerType: 'touch', pointerId: 8, isPrimary: false };
+    keys[index].dispatchEvent(new PointerEvent('pointerdown', touch));
+    keys[index].dispatchEvent(new PointerEvent('pointerup', touch));
+  }
+  expect(castSlot.mock.calls).toEqual([[1], [12]]);
+  document.body.classList.remove('hud-mobile-landscape');
+});

@@ -29,7 +29,7 @@ import { formatNumber, type TranslationKey, t } from '../../i18n';
 import type { PainterHostWriters } from '../../painter_host';
 import { bindTouchTap } from '../../touch_tap';
 import { tapMenusEnabled } from '../tap_menu';
-import type { ActionBarSlotElements } from './action_bar_painter';
+import { ActionBarPainter, type ActionBarSlotElements } from './action_bar_painter';
 import {
   type ActionBarAbility,
   type ActionBarState,
@@ -130,6 +130,75 @@ function slotElements(btn: HTMLButtonElement): ActionBarSlotElements {
   return { btn, label, countEl, keybindEl, cdOverlay, cdText, rechargeOverlay };
 }
 
+/** A second, fixed view of slots 1..12 for landscape play. The radial still
+ *  owns the rest of the pages. No second inventory, keybind or cooldown state. */
+function buildTouchBelt(deps: MobileActionRingDeps) {
+  const parent = document.getElementById('mobile-controls');
+  if (!parent) return null;
+  document.getElementById('mobile-belt')?.remove();
+  const container = document.createElement('div');
+  container.id = 'mobile-belt';
+  const actions = Array.from({ length: 12 }, (_, i) => {
+    const slot = i + 1;
+    return {
+      slotIndex: slot,
+      isAttack: () => false,
+      hasAction: () => deps.actionForSlot(slot) !== null,
+      ability: () => deps.abilityForSlot(slot),
+      item: () => deps.itemForSlot(slot),
+      petCommand: () => hotbarPetCommand(deps.actionForSlot(slot)),
+      keybindLabel: () => '',
+      ownsAimSlot: (active: number) => active === slot,
+    };
+  });
+  const slots = actions.map(({ slotIndex }) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'action-btn ui-socket';
+    btn.dataset.beltSlot = String(slotIndex);
+    const el = slotElements(btn);
+    el.label.classList.add('ui-socket-art');
+    el.countEl.classList.add('ui-socket-count');
+    el.keybindEl.classList.add('ui-socket-key');
+    el.cdOverlay.classList.add('ui-socket-cd');
+    el.cdText.classList.add('ui-socket-cd-text');
+    deps.bindEmpoweredHold(btn, () => slotIndex);
+    bindTouchTap(btn, () => {
+      if (deps.takeSuppressedClick() || deps.bindModeActive()) return;
+      deps.consumePeekGuard();
+      deps.hideTooltip();
+      if (deps.actionForSlot(slotIndex) !== null) {
+        audio.click();
+        deps.castSlot(slotIndex);
+      }
+      btn.blur();
+    });
+    container.append(btn);
+    return el;
+  });
+  parent.append(container);
+  const view = createActionBarView(
+    { slots: actions },
+    {
+      t,
+      abilityName: abilityDisplayName,
+      itemName: itemDisplayName,
+      slotLabel: (i) => formatAbilityNumber(i + 1),
+      formatCount: (n) => formatNumber(n, { maximumFractionDigits: 0 }),
+    },
+  );
+  const painter = new ActionBarPainter(deps.writers, { container, slots }, deps.iconBackground);
+  const body = document.body.classList;
+  const xp = document.getElementById('player-frame');
+  return (world: ActionBarWorldInput) => {
+    if (body.contains('hud-mobile-landscape') && !body.contains('xhb-mode')) {
+      if (xp)
+        deps.writers.setStyleProp(container, '--xp-fill', xp.style.getPropertyValue('--xp-fill'));
+      painter.paint(view.tick(world));
+    }
+  };
+}
+
 function orderedByIndex(selector: string): HTMLButtonElement[] {
   return Array.from(document.querySelectorAll<HTMLButtonElement>(selector)).sort(
     (a, b) =>
@@ -162,6 +231,7 @@ export function buildMobileActionRing(deps: MobileActionRingDeps): MobileActionR
 
   const ringEls: ActionBarSlotElements[] = [attackBtn, ...slotBtns].map(slotElements);
   wireAttackButton(attackBtn, deps);
+  const paintBelt = buildTouchBelt(deps);
 
   const overlay = document.getElementById(RADIAL_ID);
   // Assigned once the painter exists (it needs the petal layer the gesture is
@@ -273,6 +343,7 @@ export function buildMobileActionRing(deps: MobileActionRingDeps): MobileActionR
     // the ring's view is wrapped rather than given a second source of truth.
     view: {
       tick(world: ActionBarWorldInput): ActionBarState {
+        paintBelt?.(world);
         petals?.source.setWorld(world);
         return ringView.tick(world);
       },

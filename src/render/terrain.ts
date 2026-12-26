@@ -28,6 +28,7 @@ import {
 import { runBoundedLane } from './build_lane_core';
 import { isCanvasDrawableImage } from './canvas_drawable';
 import { type ChunkGrid, type GroundPendingAt, orderCellsForEntry } from './chunk_residency_core';
+import { EASTBROOK_PAVING } from './eastbrook_paving';
 import { GFX, type GfxSettings, SUN_DIR, sharedUniforms } from './gfx';
 import {
   cellCountsAsPending,
@@ -1997,6 +1998,7 @@ function buildSplatMaterial(
           axisW);
         // marsh swaps packed dirt for wet mud (roads, hub discs included)
         dirtAlb = mix(dirtFlat, dirtWall, dirtWallW);
+        ${isBuiltinWorldActive() ? EASTBROOK_PAVING : ''}
         }
         vec3 rockAlb = vec3(0.0);
         float wallCav = 0.0;

@@ -10809,3 +10809,217 @@
     }
   }
 }
+
+@layer hud-mobile {
+  /* Pinned access to the first twelve bindings. Keep the four independent
+     gesture buttons, page picker, jump, stance, attack and target intact. */
+  #mobile-belt {
+    display: none;
+  }
+
+  body.mobile-touch.hud-mobile-landscape:not(.xhb-mode) {
+    --vale-gold: #dfbd7c;
+    --vale-night: #101827;
+    --vale-edge: max(8px, env(safe-area-inset-left));
+    --vale-top: max(7px, env(safe-area-inset-top));
+    --vale-slot: clamp(40px, calc((100vw - 584px) / 12), 55px);
+    --vale-cols: 12;
+    --vale-offset: -46px;
+  }
+  body.mobile-touch.hud-mobile-landscape.mobile-left-handed:not(.xhb-mode) {
+    --vale-offset: 46px;
+  }
+  body.mobile-touch.hud-mobile-landscape.game-active:not(
+      .xhb-mode,
+      .mobile-window-open,
+      .mobile-chat-open,
+      .operating-vehicle,
+      .touch-item-dragging
+    )
+    #mobile-belt {
+    display: grid;
+    grid-template-columns: repeat(var(--vale-cols), var(--vale-slot));
+    gap: 2px;
+    position: absolute;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    left: calc(50% + var(--vale-offset));
+    transform: translateX(-50%);
+    padding: 4px;
+    border-radius: 9px;
+    background: linear-gradient(165deg, #253449f2, #0d1120f2 60%);
+    border: 1px solid var(--vale-gold);
+    box-shadow:
+      inset 0 0 0 2px #10121e,
+      inset 0 0 0 3px #89673e,
+      0 3px 8px #0009;
+    pointer-events: auto;
+    touch-action: none;
+    z-index: 29;
+    opacity: var(--touch-opacity, 1);
+  }
+  #mobile-belt::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -7px;
+    height: 4px;
+    border-radius: 2px;
+    background:
+      linear-gradient(90deg, #edb557, #fff5a9) left / calc(var(--xp-fill, 0) * 100%) 100% no-repeat,
+      #151421;
+    box-shadow:
+      0 0 0 1px #947347,
+      0 1px 3px #000b;
+    pointer-events: none;
+  }
+  #mobile-belt .action-btn {
+    --ui-socket-size: var(--vale-slot);
+    position: relative;
+    width: var(--vale-slot);
+    height: var(--vale-slot);
+    padding: 0;
+    border-radius: 6px;
+    border: 1px solid #c79954;
+    overflow: hidden;
+    background-color: var(--vale-night);
+    touch-action: none;
+    pointer-events: auto;
+  }
+  #mobile-belt .action-btn.empty {
+    border-color: #88744c99;
+    background: radial-gradient(circle, #21334b, #0a1020);
+    box-shadow: inset 0 1px 5px #000c;
+  }
+  #mobile-belt .action-btn.empty::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    border: 1px solid #967e5390;
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
+  #mobile-belt .icon-label {
+    position: absolute;
+    inset: 1px;
+    width: auto;
+    height: auto;
+    background-size: cover;
+    border-radius: 4px;
+  }
+  #mobile-belt .action-btn:is(.queued, .aiming, .proc, :active) {
+    border-color: #fff3af;
+    box-shadow: 0 0 7px #ffd376;
+  }
+  body.mobile-touch.hud-mobile-landscape:not(.xhb-mode) #mobile-action-ring > button,
+  body.mobile-touch.hud-mobile-landscape:not(.xhb-mode) #mobile-menu-anchor,
+  body.mobile-touch.hud-mobile-landscape:not(.xhb-mode) #mobile-move-joystick {
+    border-color: var(--vale-gold);
+    background-color: #141d2cc9;
+    box-shadow:
+      inset 0 0 0 2px #0e1625,
+      inset 0 1px 7px #fcdb885e,
+      0 2px 6px #0009;
+  }
+  body.mobile-touch.hud-mobile-landscape:not(.xhb-mode) #mobile-action-attack {
+    background: radial-gradient(ellipse at 42% 34%, #477290, #20314c 51%, #0a1120 77%);
+    color: #ffe4ab;
+    border: 3px double var(--vale-gold);
+  }
+  body.mobile-touch.hud-mobile-landscape:not(.xhb-mode) #player-frame:not(.pf-detached) {
+    left: var(--vale-edge);
+    top: var(--vale-top);
+    transform: scale(
+      calc(var(--mobile-unit-frame-scale-landscape) * var(--mobile-chrome-scale, 1))
+    );
+    transform-origin: top left;
+  }
+  body.mobile-touch.hud-mobile-landscape:not(.xhb-mode) #pet-frame {
+    left: var(--vale-edge);
+    top: calc(var(--vale-top) + var(--mobile-pet-frame-drop) + 2px);
+    transform: scale(
+      calc(var(--mobile-unit-frame-scale-landscape) * var(--mobile-chrome-scale, 1))
+    );
+    transform-origin: top left;
+  }
+  body.mobile-touch.hud-mobile-landscape:not(.xhb-mode) #target-frame {
+    left: 50%;
+    top: var(--vale-top);
+    transform-origin: center top;
+    transform: translateX(-50%)
+      scale(calc(var(--mobile-unit-frame-scale-landscape) * var(--mobile-chrome-scale, 1)));
+  }
+  /* Leave the central target and the left player stack their own lanes.
+     Both strips are inside the zoomed UI. Do not touch the portrait layout. */
+  body.mobile-touch.hud-mobile-landscape:not(.xhb-mode) #petbar {
+    top: calc(var(--vale-top) + var(--mobile-pet-frame-drop) + 10px);
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  body.mobile-touch.hud-mobile-landscape:not(.xhb-mode) #party-frames {
+    top: calc(var(--vale-top) + 2 * var(--mobile-pet-frame-drop) + 8px);
+  }
+  /* Stack stance and jump just inside the arc. On tablets this frees the
+     end of the belt, on phones it leaves the second row in reach. */
+  body.mobile-touch.hud-mobile-landscape:not(.xhb-mode) #mobile-action-ring {
+    --vale-side: calc(
+      var(--mobile-ring-attack-size) /
+      2 +
+      var(--mobile-ring-radius) +
+      var(--mobile-ring-action-size) /
+      2 +
+      var(--menu-btn-size) /
+      2 +
+      6px
+    );
+  }
+  body.mobile-touch.hud-mobile-landscape:not(.xhb-mode) #mobile-action-ring #mobile-jump {
+    right: calc(var(--vale-side) - var(--mobile-ring-secondary-size) / 2);
+    bottom: 108px;
+  }
+  body.mobile-touch.hud-mobile-landscape:not(.xhb-mode) #mobile-stance-anchor {
+    right: calc(var(--vale-side) - var(--menu-btn-size) / 2);
+    bottom: calc(116px + var(--mobile-ring-secondary-size));
+  }
+  body.mobile-touch.hud-mobile-landscape.mobile-left-handed:not(.xhb-mode)
+    #mobile-action-ring
+    #mobile-jump {
+    left: calc(var(--vale-side) - var(--mobile-ring-secondary-size) / 2);
+    right: auto;
+  }
+  body.mobile-touch.hud-mobile-landscape.mobile-left-handed:not(.xhb-mode) #mobile-stance-anchor {
+    left: calc(var(--vale-side) - var(--menu-btn-size) / 2);
+    right: auto;
+  }
+  @media (max-width: 809px), (min-width: 1060px) and (max-width: 1260px) {
+    body.mobile-touch.hud-mobile-landscape:not(.xhb-mode) #mobile-combat-controls {
+      bottom: calc(122px + env(safe-area-inset-bottom));
+    }
+  }
+  @media (max-width: 1059px) {
+    body.mobile-touch.hud-mobile-landscape:not(.xhb-mode) {
+      --mobile-button-row-lift: calc(118px + env(safe-area-inset-bottom));
+      --vale-cols: 6;
+      --vale-slot: clamp(40px, calc((100vw - 485px) / 6), 46px);
+      --vale-offset: -32px;
+    }
+    body.mobile-touch.hud-mobile-landscape.mobile-left-handed:not(.xhb-mode) {
+      --vale-offset: 32px;
+    }
+  }
+  @media (max-width: 664px) {
+    body.mobile-touch.hud-mobile-landscape:not(.xhb-mode) {
+      --vale-cols: 4;
+      --mobile-button-row-lift: calc(150px + env(safe-area-inset-bottom));
+    }
+    body.mobile-touch.hud-mobile-landscape:not(.xhb-mode) #mobile-combat-controls {
+      bottom: calc(154px + env(safe-area-inset-bottom));
+    }
+    body.mobile-touch.hud-mobile-landscape:not(.xhb-mode) #mobile-action-ring #mobile-jump {
+      bottom: 140px;
+    }
+    body.mobile-touch.hud-mobile-landscape:not(.xhb-mode) #mobile-stance-anchor {
+      bottom: calc(148px + var(--mobile-ring-secondary-size));
+    }
+  }
+}

@@ -202,6 +202,8 @@ export function prepareWocArmor(
     remapJoints(geometry, remap);
     geometry.computeBoundingSphere();
     geometry.computeBoundingBox();
+    if (/^Armor_(?:Original|Paladin|Warrior)_/i.test(part.name))
+      part.material.userData.valePlate = true;
     templates.push({
       name: part.name,
       geometry,
